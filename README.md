@@ -92,16 +92,32 @@ Then open **http://127.0.0.1:8002** in your browser. *(Port `8002` is used by de
 
 ## Model Weights (Not Committed to Git)
 
-Large `.pt` weights and raw datasets are excluded via `.gitignore`. You have three ways to run with weights:
+Large `.pt` weights and raw datasets are excluded via `.gitignore`. Download the trained checkpoint from the GitHub Release below (recommended), or use one of the fallback/training options:
 
-1. **Starter Satellite Model (instant, zero setup):** Leave `models/geosentinel_custom_model.pt` absent; the backend auto-downloads `yolo11n-obb.pt` (~5.5 MB) into `backend/weights/`.
-2. **Train Locally on CPU:**
-   - Configure Kaggle API credentials (`~/.kaggle/kaggle.json`) and accept the [Airbus Ship Detection Challenge](https://www.kaggle.com/c/airbus-ship-detection) rules.
-   - Click **Start / Resume** in the dashboard's **AIRBUS DATASET DOWNLOAD** panel (or run `python download_airbus_local.py`).
-   - Once **READY**, click **Start / Resume** under **CRASH-SAFE TRAINING** (or run `python train_airbus_local.py`). Best weights export automatically to `models/geosentinel_custom_model.pt`.
-3. **Train on Kaggle Dual-T4 GPUs (recommended for accuracy):**
-   - Upload [`kaggle_train_geosentinel.ipynb`](kaggle_train_geosentinel.ipynb) to Kaggle, attach the Airbus dataset, enable **GPU T4 × 2**, run all cells, and drop the exported `geosentinel_custom_model.pt` into `models/`.
-   - *(Optional)* Attach a trained `geosentinel_custom_model.pt` (`28.11 MB`) to a GitHub Release if you want visitors to download it directly.
+### 1. Download Pretrained `v1.0.0` Weights (Recommended)
+
+- **Release page:** https://github.com/nirmitbansal/Geosentinel/releases/tag/v1.0.0
+- **Direct download:** https://github.com/nirmitbansal/Geosentinel/releases/download/v1.0.0/geosentinel_custom_model.pt
+- **Save to exact path:** `models/geosentinel_custom_model.pt` *(automatically detected by the port `8002` dashboard — no config change needed)*
+- **File size:** `28.11 MB` (`29,479,796` bytes) · **SHA-256:** `d20acc8e6db5006c6a16ec86c817fbfc2e75bf806a95725b5bf48fd1c4012fbd`
+
+**Windows (PowerShell):**
+```powershell
+New-Item -ItemType Directory -Force -Path models | Out-Null
+Invoke-WebRequest -Uri "https://github.com/nirmitbansal/Geosentinel/releases/download/v1.0.0/geosentinel_custom_model.pt" -OutFile "models/geosentinel_custom_model.pt"
+```
+
+**macOS / Linux:**
+```bash
+mkdir -p models
+curl -L -o models/geosentinel_custom_model.pt "https://github.com/nirmitbansal/Geosentinel/releases/download/v1.0.0/geosentinel_custom_model.pt"
+```
+
+### 2. Other Options
+
+- **Starter Satellite Model (zero manual download):** Leave `models/geosentinel_custom_model.pt` absent; the backend auto-downloads `yolo11n-obb.pt` (~5.5 MB) into `backend/weights/`.
+- **Train Locally on CPU:** Configure Kaggle API credentials (`~/.kaggle/kaggle.json`), accept the [Airbus Ship Detection Challenge](https://www.kaggle.com/c/airbus-ship-detection) rules, click **Start / Resume** in the dashboard's **AIRBUS DATASET DOWNLOAD** panel (or run `python download_airbus_local.py`), then click **Start / Resume** under **CRASH-SAFE TRAINING** (or run `python train_airbus_local.py`). Best weights export automatically to `models/geosentinel_custom_model.pt`.
+- **Train on Kaggle Dual-T4 GPUs (higher accuracy):** Upload [`kaggle_train_geosentinel.ipynb`](kaggle_train_geosentinel.ipynb) to Kaggle, attach the Airbus dataset, enable **GPU T4 × 2**, run all cells, and save the exported `geosentinel_custom_model.pt` to `models/geosentinel_custom_model.pt`.
 
 ---
 
