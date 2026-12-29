@@ -1,0 +1,47 @@
+# Python caches & bytecode
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Secrets & local credentials
+.env
+.env.*
+!.env.example
+.kaggle/
+kaggle.json
+
+# Raw datasets & archives (large — do not commit)
+data/
+*.zip
+*.tar.gz
+
+# Model weights, checkpoints & runtime training state (keep models/README.txt)
+models/*.pt
+models/*.pth
+models/*.tmp
+models/airbus_local/
+models/final_backup/
+backend/weights/*.pt
+backend/weights/*.pth
+backend/weights/*.tmp
+
+# Logs & temporary folders
+logs/
+*.log
+*.tmp
+_smoke_test_tmp/
+
+# OS & editor clutter
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/

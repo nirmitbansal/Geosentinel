@@ -1,0 +1,29 @@
+# Core FastAPI dashboard & inference server
+fastapi>=0.115,<1.0
+uvicorn>=0.30,<1.0
+python-multipart>=0.0.9,<1.0
+pillow>=10.0
+numpy>=1.26,<3.0
+opencv-python>=4.9,<6.0
+psutil>=5.9,<8.0
+
+# Pinned stable PyTorch build (for CPU-only installs, pass:
+#   --extra-index-url https://download.pytorch.org/whl/cpu )
+torch==2.5.1
+torchvision==0.20.1
+ultralytics>=8.3,<9.0
+
+# Local CPU training, watershed validation, and resumable Airbus download
+timm>=1.0,<2.0
+pandas>=2.2,<4.0
+scipy>=1.13,<2.0
+scikit-image>=0.24,<1.0
+requests>=2.31,<3.0
+kaggle>=1.6,<3.0
+kagglesdk>=0.1,<1.0
+
+# Optional GPU-only extras for loading `dinov3_7b_qlora` checkpoints (not installed by default):
+#   transformers>=4.46
+#   peft>=0.13
+#   bitsandbytes>=0.44
+#   accelerate>=1.0

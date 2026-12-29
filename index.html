@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GeoSentinel Ship-Spotter</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Command Header -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 28 28" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="14" cy="14" r="11.5" stroke="currentColor" stroke-width="1.5" stroke-opacity="0.35" />
+            <circle cx="14" cy="14" r="6.5" stroke="currentColor" stroke-width="1.5" stroke-opacity="0.65" />
+            <path d="M14 14L22.2 6.6" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+            <circle cx="14" cy="14" r="2.2" fill="currentColor" />
+            <circle cx="19.8" cy="10.2" r="1.8" fill="#fbbf24" />
+          </svg>
+        </div>
+        <div class="brand-text">
+          <div class="brand-title-row">
+            <h1>GeoSentinel Ship-Spotter</h1>
+            <span id="headerModeBadge" class="badge-starter">OFFLINE STARTER</span>
+          </div>
+          <p class="brand-subtitle">Satellite Maritime Imagery Dashboard &middot; Plain HTML, CSS &amp; Vanilla JS</p>
+        </div>
+      </div>
+
+      <!-- Primary Toolbar Controls -->
+      <div class="toolbar">
+        <button id="btnLoadSample" class="btn btn-primary" type="button">
+          <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+            <path d="M3 14.5C4.6 13.4 6.2 13.4 7.8 14.5C9.4 15.6 11 15.6 12.6 14.5C14.2 13.4 15.6 13.4 17 14.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+            <path d="M5 11.5L6.5 6.8H13.5L15 11.5" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" />
+            <path d="M9 6.8V4.2H11.5V6.8" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" />
+          </svg>
+          Load Sample Harbor
+        </button>
+
+        <button id="btnUploadPhoto" class="btn btn-secondary" type="button">
+          <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+            <path d="M10 13V4.5M10 4.5L6.5 8M10 4.5L13.5 8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" />
+            <path d="M3.5 12.5V14.5C3.5 15.3 4.2 16 5 16H15C15.8 16 16.5 15.3 16.5 14.5V12.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" />
+          </svg>
+          Upload Satellite Photo
+        </button>
+        <!-- Hidden file input triggered by the Upload button above -->
+        <input id="fileInput" type="file" accept=".jpg,.jpeg,.png,image/jpeg,image/png" hidden />
+
+        <button id="btnRunDemoScan" class="btn btn-accent" type="button" disabled title="Load a sample harbor or upload a satellite photo first">
+          <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+            <path d="M3.5 7V5C3.5 4.2 4.2 3.5 5 3.5H7M13 3.5H15C15.8 3.5 16.5 4.2 16.5 5V7M16.5 13V15C16.5 15.8 15.8 16.5 15 16.5H13M7 16.5H5C4.2 16.5 3.5 15.8 3.5 15V13" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" />
+            <path d="M3 10H17" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" />
+          </svg>
+          <span id="scanBtnLabel">Run Demo Scan</span>
+        </button>
+
+        <!-- AI Backend Connection Status Pill (click to re-check /health) -->
+        <button id="engineStatusPill" class="engine-pill engine-offline" type="button" title="Click to re-check the local Python AI server at http://127.0.0.1:8002/health">
+          <span class="engine-dot"></span>
+          <span id="engineStatusText">Offline Demo Mode</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Dashboard Grid -->
+    <main class="dashboard">
+      <!-- Left: Satellite Viewport / HTML5 Canvas -->
+      <section class="viewport-panel" aria-label="Satellite imagery canvas">
+        <div class="panel-header">
+          <div class="viewport-meta">
+            <span class="meta-label">SCENE</span>
+            <span id="sceneLabel" class="meta-value">No imagery loaded</span>
+          </div>
+          <div class="viewport-right-meta">
+            <div id="statusPill" class="status-pill status-idle" role="status" aria-live="polite">
+              <span class="status-dot"></span>
+              <span id="statusText">Standby</span>
+            </div>
+            <span id="modeBadge" class="mode-badge mode-empty">AWAITING INPUT</span>
+            <span id="canvasDims" class="coords-readout">1000 &times; 620 px</span>
+          </div>
+        </div>
+
+        <div id="canvasStage" class="canvas-stage">
+          <canvas id="harborCanvas" width="1000" height="620" aria-label="Top-down satellite harbor map and vessel detection canvas">
+            Your browser does not support the HTML5 canvas element.
+          </canvas>
+
+          <!-- Subtle corner reticles for command-center framing -->
+          <div class="reticle reticle-tl" aria-hidden="true"></div>
+          <div class="reticle reticle-tr" aria-hidden="true"></div>
+          <div class="reticle reticle-bl" aria-hidden="true"></div>
+          <div class="reticle reticle-br" aria-hidden="true"></div>
+
+          <!-- Drag-and-drop visual overlay -->
+          <div id="dropOverlay" class="drop-overlay" hidden>
+            <div class="drop-overlay-box">
+              <strong>Drop JPG or PNG Satellite Photo</strong>
+              <span>Release to load onto canvas</span>
+            </div>
+          </div>
+
+          <!-- Initial empty-state overlay -->
+          <div id="emptyState" class="empty-state">
+            <div class="empty-icon" aria-hidden="true">
+              <svg viewBox="0 0 48 48" fill="none">
+                <circle cx="24" cy="24" r="19" stroke="currentColor" stroke-width="1.4" stroke-dasharray="4 4" />
+                <circle cx="24" cy="24" r="11" stroke="currentColor" stroke-width="1.4" stroke-opacity="0.55" />
+                <path d="M24 2V46M2 24H46" stroke="currentColor" stroke-width="1" stroke-opacity="0.3" />
+                <circle cx="24" cy="24" r="3" fill="currentColor" />
+              </svg>
+            </div>
+            <h2>Satellite Viewport Ready</h2>
+            <p>
+              Click <strong>Load Sample Harbor</strong> for a synthetic port scene with 6 animated ship detections,
+              or <strong>Upload Satellite Photo</strong> (or drag &amp; drop a JPG/PNG here) to preview a demo scan.
+            </p>
+            <p id="uploadError" class="inline-error" role="alert" hidden></p>
+          </div>
+        </div>
+
+        <div class="panel-footer">
+          <div class="legend">
+            <span class="legend-item"><span class="legend-swatch swatch-large"></span>Large Vessel</span>
+            <span class="legend-item"><span class="legend-swatch swatch-small"></span>Small Vessel</span>
+            <span id="scanHint" class="footer-hint">Tip: Hover any ship box or manifest row to inspect it.</span>
+          </div>
+          <span id="coordReadout" class="coords-readout">37.8044&deg; N, 122.2712&deg; W</span>
+        </div>
+      </section>
+
+      <!-- Right: Summary Metrics & Manifest Panel -->
+      <aside class="summary-panel" aria-label="Detection summary panel">
+        <!-- Card 1: Total Detected Ships -->
+        <article class="summary-card card-total">
+          <div class="card-header">
+            <span class="card-title">Detected Ships</span>
+            <span class="card-chip">TOTAL</span>
+          </div>
+          <div class="metric-row">
+            <span id="totalShipsCount" class="metric-value">0</span>
+            <span id="totalShipsDelta" class="metric-caption">No scan run yet</span>
+          </div>
+          <p id="totalShipsNote" class="card-note">
+            Load the sample harbor or run a demo scan to populate vessel targets.
+          </p>
+        </article>
+
+        <!-- Card 2: Small vs. Large Vessels -->
+        <article class="summary-card card-breakdown">
+          <div class="card-header">
+            <span class="card-title">Small vs. Large Vessels</span>
+            <span class="card-chip">CLASS</span>
+          </div>
+          <div class="split-metrics">
+            <div class="split-item">
+              <div class="split-label">
+                <span class="legend-swatch swatch-small"></span>
+                Small
+              </div>
+              <span id="smallVesselsCount" class="split-value small-color">0</span>
+            </div>
+            <div class="split-divider" aria-hidden="true"></div>
+            <div class="split-item">
+              <div class="split-label">
+                <span class="legend-swatch swatch-large"></span>
+                Large
+              </div>
+              <span id="largeVesselsCount" class="split-value large-color">0</span>
+            </div>
+          </div>
+          <div class="ratio-bar" aria-hidden="true">
+            <div id="smallRatioFill" class="ratio-fill fill-small" style="width: 0%;"></div>
+            <div id="largeRatioFill" class="ratio-fill fill-large" style="width: 0%;"></div>
+          </div>
+          <p id="sizeRuleNote" class="card-note">
+            Classification rule: <code>&lt; 110 px</code> hull = Small &middot; <code>&ge; 110 px</code> hull = Large.
+          </p>
+        </article>
+
+        <!-- Card 3: Port Crowding Status -->
+        <article class="summary-card card-crowding">
+          <div class="card-header">
+            <span class="card-title">Port Crowding</span>
+            <span class="card-chip">STATUS</span>
+          </div>
+          <div class="crowding-badge-wrap">
+            <span id="crowdingBadge" class="crowding-badge crowding-standby">
+              <span class="crowding-dot"></span>
+              <span id="crowdingLabel">Standby</span>
+            </span>
+          </div>
+          <div class="crowding-meter" aria-hidden="true">
+            <div id="segLow" class="meter-seg"><span>Low</span></div>
+            <div id="segModerate" class="meter-seg"><span>Moderate</span></div>
+            <div id="segHigh" class="meter-seg"><span>High</span></div>
+          </div>
+          <p id="crowdingNote" class="card-note">
+            Thresholds: <strong>1&ndash;3</strong> Low &middot; <strong>4&ndash;6</strong> Moderate &middot; <strong>7+</strong> High.
+          </p>
+        </article>
+
+        <!-- Card 4: Detected Vessel Manifest -->
+        <article class="summary-card card-manifest">
+          <div class="card-header">
+            <span class="card-title">Vessel Manifest</span>
+            <span id="manifestCount" class="card-chip">0 ITEMS</span>
+          </div>
+          <div id="demoNotice" class="demo-notice" hidden>
+            Demo preview: sample boxes are simulated for uploaded photos. Connect a real ML detector to analyze custom imagery.
+          </div>
+          <ul id="vesselList" class="vessel-list">
+            <li class="vessel-empty">No vessels detected yet.</li>
+          </ul>
+          <button id="btnExportGeoJson" class="btn btn-export" type="button" disabled title="Run Scan with AI on an uploaded satellite photo to enable export">
+            <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+              <path d="M10 3.5V12M10 12L6.5 8.5M10 12L13.5 8.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" />
+              <path d="M3.5 13V15C3.5 15.8 4.2 16.5 5 16.5H15C15.8 16.5 16.5 15.8 16.5 15V13" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" />
+            </svg>
+            Export GeoJSON Report
+          </button>
+        </article>
+      </aside>
+    </main>
+
+    <!-- Local Pipeline Deck: Resumable Airbus Downloader + Crash-Safe Training (Port 8002) -->
+    <section class="pipeline-deck" aria-label="Local dataset download and crash-safe training controls">
+      <!-- Card A: Resumable Airbus Dataset Download (~30 GB Only) -->
+      <article class="summary-card pipeline-card dl-card">
+        <div class="card-header">
+          <div class="pipeline-title-group">
+            <span class="card-title">AIRBUS DATASET DOWNLOAD</span>
+            <span class="pipeline-sub">~30 GB train_v2 + CSV &middot; Skips Contrails</span>
+          </div>
+          <span id="dlStatusPill" class="pipe-pill pipe-idle">IDLE</span>
+        </div>
+
+        <div id="dlStatusLine" class="pipe-status-line">Connect to local backend on port 8002 to manage download.</div>
+        <div id="dlErrorBanner" class="pipe-alert pipe-alert-error" hidden></div>
+
+        <div class="pipe-progress-track">
+          <div id="dlProgressBar" class="pipe-progress-fill pipe-fill-blue" style="width: 0%;"></div>
+        </div>
+        <div class="pipe-progress-meta">
+          <span id="dlGbText">0.00 / 30.0 GB</span>
+          <span id="dlFreeText">Disk Free -- GB</span>
+        </div>
+
+        <div class="pipe-metrics-grid">
+          <div class="pipe-metric">
+            <span class="pipe-metric-label">TRAIN IMAGES</span>
+            <span id="dlImagesCount" class="pipe-metric-val">0</span>
+          </div>
+          <div class="pipe-metric">
+            <span class="pipe-metric-label">RATE</span>
+            <span id="dlRate" class="pipe-metric-val">0.0 MB/s</span>
+          </div>
+          <div class="pipe-metric">
+            <span class="pipe-metric-label">ETA</span>
+            <span id="dlEta" class="pipe-metric-val">--</span>
+          </div>
+          <div class="pipe-metric">
+            <span class="pipe-metric-label">CORRUPT SKIP</span>
+            <span id="dlCorruptCount" class="pipe-metric-val">0</span>
+          </div>
+        </div>
+
+        <div class="pipe-actions">
+          <button id="btnDlStart" class="btn btn-primary btn-sm" type="button" disabled>Start / Resume</button>
+          <button id="btnDlPause" class="btn btn-warn btn-sm" type="button" disabled>Pause</button>
+        </div>
+      </article>
+
+      <!-- Card B: Crash-Safe Local CPU Training -->
+      <article class="summary-card pipeline-card train-card">
+        <div class="card-header">
+          <div class="pipeline-title-group">
+            <span class="card-title">CRASH-SAFE TRAINING</span>
+            <span class="pipeline-sub">local_cpu_native &middot; vit_tiny_patch16_384 &middot; BS=2 &times; GA=4</span>
+          </div>
+          <div class="pipe-head-right">
+            <span id="trShaPill" class="sha-pill sha-none">NO CKPT</span>
+            <span id="trStatusPill" class="pipe-pill pipe-idle">IDLE</span>
+          </div>
+        </div>
+
+        <div id="trRecoveryBanner" class="pipe-alert pipe-alert-warn" hidden></div>
+        <div id="trStatusLine" class="pipe-status-line">Waiting for local backend on port 8002.</div>
+
+        <div class="pipe-metrics-grid">
+          <div class="pipe-metric">
+            <span class="pipe-metric-label">EPOCH</span>
+            <span id="trEpoch" class="pipe-metric-val">0 / 5</span>
+          </div>
+          <div class="pipe-metric">
+            <span class="pipe-metric-label">EXACT CURSOR</span>
+            <span id="trCursor" class="pipe-metric-val">0 / 0</span>
+          </div>
+          <div class="pipe-metric">
+            <span class="pipe-metric-label">LOSS</span>
+            <span id="trLoss" class="pipe-metric-val">--</span>
+          </div>
+          <div class="pipe-metric">
+            <span class="pipe-metric-label">VAL F2@IoU</span>
+            <span id="trValF2" class="pipe-metric-val">--</span>
+          </div>
+        </div>
+
+        <div class="pipe-progress-track">
+          <div id="trCursorBar" class="pipe-progress-fill pipe-fill-green" style="width: 0%;"></div>
+        </div>
+        <div class="pipe-progress-meta">
+          <span id="trCursorPct">0% of epoch &middot; step 0</span>
+          <span id="trShaMeta">SHA: -- &middot; Backup: --</span>
+        </div>
+
+        <div class="sparkline-wrap">
+          <div class="sparkline-header">
+            <span>Loss Trend</span>
+            <span id="trCadence">Auto-save: 25 tiles / 5m &middot; SIGINT safe</span>
+          </div>
+          <canvas id="lossSparkline" width="520" height="58" aria-label="Training loss trend sparkline"></canvas>
+        </div>
+
+        <div class="pipe-actions">
+          <button id="btnTrStart" class="btn btn-accent btn-sm" type="button" disabled>Start / Resume</button>
+          <button id="btnTrPause" class="btn btn-warn btn-sm" type="button" disabled>Pause</button>
+          <button id="btnTrSaveNow" class="btn btn-secondary btn-sm" type="button" disabled>Save Checkpoint</button>
+        </div>
+      </article>
+    </section>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
